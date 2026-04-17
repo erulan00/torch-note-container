@@ -1,0 +1,49 @@
+services:
+  torch-app:
+    image: nvcr.io/nvidia/pytorch:26.03-py3
+    container_name: pytorch_dev
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+    shm_size: '16gb'
+    volumes:
+      - .:/workspace
+      - ./shared:/workspace/shared
+    tty: true
+    stdin_open: true
+    working_dir: /workspace
+
+  # --- ここから Notebook 用の設定 ---
+  notebook:
+    image: nvcr.io/nvidia/pytorch:26.03-py3
+    container_name: pytorch_notebook
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+    shm_size: '16gb'
+    volumes:
+      - .:/workspace
+      - ./shared:/workspace/shared
+    ports:
+      - "8888:8888" # ホストの8888番ポートでアクセス可能にする
+    working_dir: /workspace
+    # 起動時に Jupyter Lab を立ち上げる設定
+    # --allow-root: rootユーザーでの実行を許可
+    # --NotebookApp.token='': 開発用としてトークン（パスワード）を無効化（必要に応じて設定してください）
+    command: >
+      jupyter lab 
+      --ip=0.0.0.0 
+      --port=8888 
+      --no-browser 
+      --allow-root 
+      --NotebookApp.token=''
+      --NotebookApp.password=''
+      --ServerApp.terminado_settings="{\"shell_command\": [\"/bin/bash\"]}"
